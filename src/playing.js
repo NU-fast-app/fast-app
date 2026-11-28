@@ -56,8 +56,13 @@ export function localDay(date = new Date()) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-// The sets that can play now: those with stories, minus the ones already played today
-// (`playedKeys`, setKey()s).
+// Only completed sessions exclude a set from being played again.
+export function completedSetKeys(sessions) {
+  return sessions.filter((session) => session.endedAt)
+    .map((session) => setKey(session.affect, session.setNumber));
+}
+
+// The sets that can play now: those with stories, minus the completed set keys.
 export function playableSets(stories, playedKeys) {
   return SETS.filter(({ affect, setNumber }) => storiesInSet(stories, affect, setNumber).length > 0
     && !playedKeys.includes(setKey(affect, setNumber)));
