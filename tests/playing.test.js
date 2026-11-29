@@ -5,7 +5,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  AFTER, AWAKE, CHANGES, localDay, pickSet, playableSets, prepareItems, shuffled,
+  AFTER, AWAKE, CHANGES, completedSetKeys, localDay, pickSet, playableSets, prepareItems, shuffled,
 } from '../src/playing.js';
 import { CHIME_DURATION, chimeSamples, chimeWav } from '../src/chime.js';
 
@@ -14,6 +14,16 @@ const stories = [story('happy', 1, 'a'), story('happy', 2, 'b'), story('challeng
 const keys = (sets) => sets.map((s) => `${s.affect}-${s.setNumber}`);
 
 describe('which sets can play', () => {
+  test('interrupted sessions remain playable, but completed sessions do not', () => {
+    const sessions = [
+      { affect: 'happy', setNumber: 1 },
+      { affect: 'happy', setNumber: 2, endedAt: 1 },
+    ];
+    assert.deepEqual(keys(playableSets(stories, completedSetKeys(sessions))), ['happy-1', 'challenging-1']);
+    sessions.push({ affect: 'happy', setNumber: 1, endedAt: 1 }, { affect: 'challenging', setNumber: 1, endedAt: 1 });
+    assert.deepEqual(playableSets(stories, completedSetKeys(sessions)), []);
+  });
+
   test('every set with stories, in order', () => {
     assert.deepEqual(keys(playableSets(stories, [])), ['happy-1', 'happy-2', 'challenging-1']);
   });

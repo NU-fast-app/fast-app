@@ -5,13 +5,13 @@ import NavBar from './NavBar.jsx';
 import { setHearingAid } from './group.js';
 import { CheckIcon } from './icons.jsx';
 import {
-  AFTER, AWAKE, CHANGES, localDay, pickSet, playableSets, prepareItems, shuffled,
+  AFTER, AWAKE, CHANGES, completedSetKeys, localDay, pickSet, playableSets, prepareItems, shuffled,
 } from './playing.js';
 import {
   listSessionsOn, markSessionEnded, saveAfter, saveSession,
 } from './sessions.js';
 import { loadStoryAudio, splitClips } from './storage.js';
-import { setKey, setName, storiesInSet } from './stories.js';
+import { setName, storiesInSet } from './stories.js';
 
 // Playing a story set to the patient, in 4 steps, in the order of slides 26 and 27:
 //   1. "Is Sam awake?": which signs of being awake the patient shows. With none, it suggests waiting,
@@ -47,7 +47,7 @@ export default function PlaySession({ group, stories, onHearingAid, onDone, onCa
     listSessionsOn(group.id, day)
       .then((sessions) => {
         if (cancelled) return;
-        const set = pickSet(playableSets(stories, sessions.map((s) => setKey(s.affect, s.setNumber))));
+        const set = pickSet(playableSets(stories, completedSetKeys(sessions)));
         if (!set) {
           setPlan({ none: stories.length ? 'played' : 'empty' });
           return;
