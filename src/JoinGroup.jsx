@@ -39,7 +39,13 @@ export default function JoinGroup({ user, groupId, inviteId, onJoined, onDismiss
   const join = () => run(async () => {
     // Opening the app reloads the account, so it can show the address as confirmed while the sign-in
     // token, which the rules check, still says it isn't (for up to an hour). A fresh token first.
-    if (!(await checkEmailVerified())) {
+    let confirmed;
+    try {
+      confirmed = await checkEmailVerified();
+    } catch (err) {
+      throw new Error(`Could not join the care team (${err.code ?? err.message}). Please try again.`, { cause: err });
+    }
+    if (!confirmed) {
       throw new Error("Your email address isn't confirmed yet. Open the link in the email, then try again.");
     }
     try {

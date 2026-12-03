@@ -2055,6 +2055,10 @@ body:has(.guide[open]) { overflow: hidden; }
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.story-actions.triple {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 /* Sending an invite: Email and Text, each a card with its icon in the accent color. */
 .send-choice {
   align-items: center;

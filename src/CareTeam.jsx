@@ -107,6 +107,13 @@ export default function CareTeam({ user, group, notice: startNotice, menuButton,
     }
   }
 
+  async function copyInviteLink(invite) {
+    const url = inviteLink(group.id, invite.id);
+    const copied = await copyText(url);
+    setNotice(copied ? `Copied the invite link for ${invite.email}.` : '');
+    setError(copied ? '' : `Your browser didn't allow copying. The link is: ${url}`);
+  }
+
   const toggle = (id) => {
     setOpen(open === id ? null : id);
     setConfirming(null);
@@ -243,8 +250,9 @@ export default function CareTeam({ user, group, notice: startNotice, menuButton,
                         </button>
                       </div>
                       {open === invite.id && (
-                        <div className="story-actions double">
+                        <div className="story-actions triple">
                           <button className="action edit" onClick={() => { setResending(invite); window.scrollTo(0, 0); }}>Send again</button>
+                          <button className="action edit" onClick={() => copyInviteLink(invite)}>Copy link</button>
                           <button className="action delete" onClick={() => run(() => cancelInvite(group.id, invite.id), `Canceled the invite to ${invite.email}.`)} disabled={busy}>
                             Cancel invite
                           </button>
@@ -285,7 +293,7 @@ export function InviteSomeone({ user, group, backButton, menuButton, onDone, cli
   const [link, setLink] = useState(initialLink); // { email, url } once the invite exists
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [warning, setWarning] = useState(''); // when the address already has an invite
 
   async function submit(event) {
     event.preventDefault();
@@ -309,7 +317,7 @@ export function InviteSomeone({ user, group, backButton, menuButton, onDone, cli
         await onSetupSaved();
         try { localStorage.removeItem(`fastapp.setup.${group.id}`); } catch { /* Storage is optional. */ }
       }
-      setNotice(existing ? `${address} was already invited, with ${accessLabel(existing.access)} access. This sends the same invite.` : '');
+      setWarning(existing ? `${address} was already invited, with ${accessLabel(existing.access)} access. This sends the same invite.` : '');
       setLink({ email: address, url: inviteLink(group.id, inviteId) });
     } catch (err) {
       setError(`Could not create the invite: ${err.message}`);
@@ -318,7 +326,7 @@ export function InviteSomeone({ user, group, backButton, menuButton, onDone, cli
     }
   }
 
-  if (link) return <SendInvite group={group} link={link} notice={notice} onDone={onDone} />;
+  if (link) return <SendInvite group={group} link={link} warning={warning} onDone={onDone} />;
 
   return (
     <>
@@ -348,13 +356,17 @@ export function InviteSomeone({ user, group, backButton, menuButton, onDone, cli
 }
 
 // The whole invite message in a card: tapping anywhere on it copies the message, to paste into an
-// email or a text. If the browser refuses, the message stays on screen to select and copy by hand.
+// email or a text. If the browser refuses, the message stays on screen to select and copy by hand,
+// and selecting part of it doesn't copy the whole message again.
 function CopyMessage({ text }) {
   const [state, setState] = useState(''); // '', 'copied' or 'failed'
   const copy = async () => setState((await copyText(text)) ? 'copied' : 'failed');
+  const tapCard = () => {
+    if (!window.getSelection()?.toString()) copy();
+  };
   const label = { '': 'Tap to copy this message', copied: 'Copied', failed: "Couldn't copy. Select the message and copy it." }[state];
   return (
-    <div className={`copy-card ${state}`} onClick={copy}>
+    <div className={`copy-card ${state}`} onClick={tapCard}>
       <button type="button" className="copy-head" onClick={(event) => { event.stopPropagation(); copy(); }}>
         {state === 'copied' ? <CheckIcon /> : <CopyIcon />}
         {label}
@@ -366,10 +378,11 @@ function CopyMessage({ text }) {
 
 // Sending an invite that exists, from the sender's own phone: by email (their email app opens with it
 // filled in), by text (copy the message, then Messages opens), or just the link.
-export function SendInvite({ group, link, notice: startNotice = '', onDone }) {
+// `warning` says when the address was already invited, with which access; it stays on the choice screen.
+export function SendInvite({ group, link, warning = '', onDone }) {
   const [via, setVia] = useState(null); // null, 'email' or 'text'
   const [showMessage, setShowMessage] = useState(false); // the email's message, to copy if no email app opens
-  const [notice, setNotice] = useState(startNotice);
+  const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const message = inviteMessage({ patientName: group.name, email: link.email, url: link.url });
 
@@ -444,6 +457,7 @@ export function SendInvite({ group, link, notice: startNotice = '', onDone }) {
       <main className="content team-page">
         <h1 className="page-title">Send the invite</h1>
         <p className="lead">To <strong>{link.email}</strong></p>
+        {warning && <p className="notice caution" role="status">{warning}</p>}
         {notice && <p className="notice" role="status">{notice}</p>}
         {error && <p className="error" role="alert">{error}</p>}
         <button className="choice-card send-choice" onClick={() => choose('email')}>

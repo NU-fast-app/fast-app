@@ -14,8 +14,8 @@ Use `canManage`-style helpers in `firestore.rules` for each.
 - **Handing over the lead** and changing the clinician (slide 4).
 - **The setup questions** (slide 3): the lead caregiver's relationship to the patient, and whether a clinician takes part.
 - **Invites that expire** (for example after 14 days), checked by the rules with an `expiresAt` timestamp.
-- **Invite emails**: today the lead caregiver sends the link themselves.
-Emailing it from the app needs Cloud Functions or the Trigger Email extension, which need the paid Blaze plan.
+- **Invite emails sent by the app**: today the lead caregiver sends the invite from their own phone or computer, with Email (their email app opens with the message filled in) or Text (copy the message, then Messages opens).
+Sending it from the app without that tap needs Cloud Functions or the Trigger Email extension, which need the paid Blaze plan.
 - **The live database**: before deploying these rules, turn on the Google and Email/Password providers in the Firebase console, create the lead caregiver's group for the existing stories, and give every story without a `group` field that group's ID (a one-off update with admin access), since the rules hide stories without one.
 - **Storage paths**: stories still live in one `treatments/demo/stories` collection with a `group` field.
 Moving them to `groups/{groupId}/stories` would make the paths match the access, at the cost of a data migration.
