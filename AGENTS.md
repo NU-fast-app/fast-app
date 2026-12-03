@@ -106,7 +106,7 @@ npm run dev:remote   # http://localhost:5173, against the dev Firebase project
 npm run build        # production build into dist/, for the live project
 npm run deploy:dev   # build for the dev project and deploy it to https://fast-app-cs499-dev.web.app
 npm run deploy:branch # build for the dev project and deploy it to a 7-day preview address named after the branch
-npm run test:unit    # the story editor's plan, recording set progress, choosing a set and picking what to play
+npm run test:unit    # the story editor's plan, recording set progress, choosing a set, picking what to play and the invite message
 npm run test:rules   # the security rules tests (tests/rules.test.js), against the Firestore emulator
 npm run lint         # ESLint (eslint.config.js): errors fail, effect-dependency warnings don't
 ```
@@ -120,7 +120,7 @@ The seed writes through the security rules, the way the app does, so a data mode
 Phones only allow the microphone over HTTPS.
 `npm run dev:mobile` prints a `Network: https://...` address for a phone on the same Wi-Fi; its certificate is self-signed, so tap through the warning the first time.
 
-The security rules have tests (`npm run test:rules`), as do the story editor's plan, recording set progress and picking what to play (`npm run test:unit`).
+The security rules have tests (`npm run test:rules`), as do the story editor's plan, recording set progress, picking what to play and the invite message with its email and text links (`npm run test:unit`).
 `npm run lint` runs ESLint's recommended rules and the classic React hooks rules.
 It allows warnings (the `react-hooks/exhaustive-deps` ones are mostly deliberate), but fix any error.
 `package.json` overrides `@grpc/grpc-js`; see [Dependency notes](README.md#dependency-notes) before changing Firebase versions.
@@ -170,10 +170,14 @@ The lead caregiver can do everything.
 Members who joined before access levels count as Record and edit stories.
 The app hides what someone's level doesn't include, and the rules enforce it.
 - **Care team screen**: the lead caregiver, the family and friends with each person's access level, and (for the lead caregiver and administrators) invites not yet accepted.
-The lead caregiver or an administrator invites someone by email address with an access level, gets a link to send from their own phone (Share or Copy), and can copy an invite's link again, cancel it, change a member's access, or remove a member.
+The lead caregiver or an administrator invites someone by email address with an access level, then sends the invite from their own phone or computer: **Email** opens their email app and **Text** opens Messages, each with the invite message filled in (the link, the 3 steps to join, and a tip to bookmark the link), and the message can also be copied with one tap.
+The app doesn't send email itself, since Firebase's free plan can't.
+They can send an invite again (the same Email or Text choice), copy its link, cancel it, change a member's access, or remove a member.
 Nobody can change their own access or the lead caregiver's.
 - **Invite links** (`?group=<groupId>&invite=<inviteId>`) open a join screen after signing in: who invited you to whose care team, and **Join**.
 Only someone signed in with the invited email address, confirmed, can use it, and joining uses it up.
+Join gets a fresh sign-in token first: opening the app reloads the account, so it can show the address as confirmed while the token the rules check still says it isn't, for up to an hour.
+Once someone has joined, the same link just opens the app, which is why the invite message says to bookmark it.
 - **Your care teams**: switch between the care teams you're on, or start another.
 The current one is in the URL as `?group=<groupId>`; without it the app opens the one used last on that device.
 - **Home**: whose care team it is, then playback progress (the client asked to remove the "N of 4 sets ready" card).
@@ -361,7 +365,8 @@ Everything else is denied.
 - `src/access.js`: the 4 access levels and what each allows.
 - `src/SignIn.jsx`: the sign-in screen (with its welcome panel on a computer).
 - `src/JoinGroup.jsx`: the screen an invite link opens.
-- `src/CareTeam.jsx`: the Care team screen and the Invite someone screen.
+- `src/CareTeam.jsx`: the Care team screen, the Invite someone screen, and sending an invite by email or text.
+- `src/inviteMessage.js`: the invite message, and the mailto: and sms: links that open it in the sender's email app or Messages.
 - `src/CareTeams.jsx`: the Your care teams and Start a care team screens.
 - `src/storage.js`: saves, lists, loads, moves, swaps, replaces (after an edit) and deletes stories in Firestore.
 - `src/firebase.js`: connects to Firebase with the config from the `.env` files, or to the emulator.
@@ -371,6 +376,7 @@ Everything else is denied.
 - `scripts/seed.js`: fills the local emulators with demo accounts, care teams, invites and sample stories (the ones in the design canvas), spoken by the Mac's built-in voices (`say`), or a voice-like hum on other computers.
 - `firestore.rules`: the security rules, which are also the data model's schema.
 - `tests/rules.test.js`: the security rules tests.
+- `tests/*.test.js` (the others): unit tests for plain logic, such as `tests/inviteMessage.test.js` for the invite message and its links.
 - `docs/`: onboarding docs (requirements, architecture, design, roadmap).
 
 ## Third-party audio code

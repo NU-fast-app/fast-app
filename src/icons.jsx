@@ -189,10 +189,19 @@ export function CopyIcon() {
   );
 }
 
-export function ShareIcon() {
+export function MailIcon() {
   return (
     <Icon>
-      <path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7" {...line} strokeWidth={2} />
+      <rect x="3" y="5" width="18" height="14" rx="2.5" {...line} strokeWidth={2} />
+      <path d="M3.5 7l8.5 6 8.5-6" {...line} strokeWidth={2} />
+    </Icon>
+  );
+}
+
+export function MessageIcon() {
+  return (
+    <Icon>
+      <path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3.5 20.5l1.4-4.6A8.5 8.5 0 1 1 21 11.5z" {...line} strokeWidth={2} />
     </Icon>
   );
 }

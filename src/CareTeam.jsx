@@ -4,7 +4,8 @@ import { ACCESS, accessDoes, accessLabel, canManage } from './access.js';
 import {
   cancelInvite, createInvite, inviteLink, listInvites, listMembers, normalizeEmail, removeMember, setMemberAccess, setOwnerSetup,
 } from './group.js';
-import { CheckIcon, CopyIcon, MoreIcon, PlusIcon, ShareIcon } from './icons.jsx';
+import { BackIcon, CheckIcon, CopyIcon, MailIcon, MessageIcon, MoreIcon, PlusIcon } from './icons.jsx';
+import { emailLink, inviteMessage, textLink } from './inviteMessage.js';
 
 // A person's initials in a colored circle, e.g. "AS" for Ann Smith.
 export function Avatar({ name, index = 0 }) {
@@ -37,10 +38,10 @@ function AccessChoice({ value, onChange, name }) {
 // "Oct 26"
 const shortDate = (timestamp) => timestamp.toDate().toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
-// Copy an invite link. Returns false if the browser refused, so the caller can show the link instead.
-async function copyLink(url) {
+// Copy an invite link or message. Returns false if the browser refused, so the caller can show it instead.
+async function copyText(text) {
   try {
-    await navigator.clipboard.writeText(url);
+    await navigator.clipboard.writeText(text);
     return true;
   } catch {
     return false;
@@ -58,6 +59,7 @@ export default function CareTeam({ user, group, notice: startNotice, menuButton,
   const [open, setOpen] = useState(null); // the row whose options are showing: a uid or an invite id
   const [confirming, setConfirming] = useState(null); // a member uid to remove, or 'leave'
   const [changing, setChanging] = useState(null); // { uid, access } while changing someone's access
+  const [resending, setResending] = useState(null); // an invite to send again
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState(startNotice);
@@ -93,12 +95,6 @@ export default function CareTeam({ user, group, notice: startNotice, menuButton,
     }
   }
 
-  async function copy(invite) {
-    const copied = await copyLink(inviteLink(group.id, invite.id));
-    setNotice(copied ? `Copied the invite link for ${invite.email}.` : '');
-    setError(copied ? '' : `Your browser didn't allow copying. The link is: ${inviteLink(group.id, invite.id)}`);
-  }
-
   async function leave() {
     setBusy(true);
     setError('');
@@ -111,11 +107,23 @@ export default function CareTeam({ user, group, notice: startNotice, menuButton,
     }
   }
 
+  async function copyInviteLink(invite) {
+    const url = inviteLink(group.id, invite.id);
+    const copied = await copyText(url);
+    setNotice(copied ? `Copied the invite link for ${invite.email}.` : '');
+    setError(copied ? '' : `Your browser didn't allow copying. The link is: ${url}`);
+  }
+
   const toggle = (id) => {
     setOpen(open === id ? null : id);
     setConfirming(null);
     setChanging(null);
   };
+  if (resending) {
+    const link = { email: resending.email, url: inviteLink(group.id, resending.id) };
+    return <SendInvite group={group} link={link} onDone={() => { setResending(null); setOpen(null); }} />;
+  }
+
   const owner = members?.find((m) => m.uid === group.ownerId);
   const others = members?.filter((m) => m.uid !== group.ownerId) ?? [];
 
@@ -242,8 +250,9 @@ export default function CareTeam({ user, group, notice: startNotice, menuButton,
                         </button>
                       </div>
                       {open === invite.id && (
-                        <div className="story-actions double">
-                          <button className="action edit" onClick={() => copy(invite)}>Copy link</button>
+                        <div className="story-actions triple">
+                          <button className="action edit" onClick={() => { setResending(invite); window.scrollTo(0, 0); }}>Send again</button>
+                          <button className="action edit" onClick={() => copyInviteLink(invite)}>Copy link</button>
                           <button className="action delete" onClick={() => run(() => cancelInvite(group.id, invite.id), `Canceled the invite to ${invite.email}.`)} disabled={busy}>
                             Cancel invite
                           </button>
@@ -277,15 +286,14 @@ export default function CareTeam({ user, group, notice: startNotice, menuButton,
   );
 }
 
-// Inviting someone: their email address, then a link to send them from your own phone.
-// The app can't send email itself on the free plan, and a link works by text message too.
+// Inviting someone: their email address and what they can do, then sending the invite (SendInvite).
 export function InviteSomeone({ user, group, backButton, menuButton, onDone, clinicianSetup = false, onSetupSaved, initialLink = null }) {
   const [email, setEmail] = useState('');
   const [access, setAccess] = useState(clinicianSetup ? 'clinician' : 'stories');
   const [link, setLink] = useState(initialLink); // { email, url } once the invite exists
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [warning, setWarning] = useState(''); // when the address already has an invite
 
   async function submit(event) {
     event.preventDefault();
@@ -309,7 +317,7 @@ export function InviteSomeone({ user, group, backButton, menuButton, onDone, cli
         await onSetupSaved();
         try { localStorage.removeItem(`fastapp.setup.${group.id}`); } catch { /* Storage is optional. */ }
       }
-      setNotice(existing ? `${address} was already invited, with ${accessLabel(existing.access)} access, so this is the same link.` : '');
+      setWarning(existing ? `${address} was already invited, with ${accessLabel(existing.access)} access. This sends the same invite.` : '');
       setLink({ email: address, url: inviteLink(group.id, inviteId) });
     } catch (err) {
       setError(`Could not create the invite: ${err.message}`);
@@ -318,66 +326,16 @@ export function InviteSomeone({ user, group, backButton, menuButton, onDone, cli
     }
   }
 
-  async function copy() {
-    const copied = await copyLink(link.url);
-    setNotice(copied ? 'Copied the link. Paste it into a text or an email.' : "Your browser didn't allow copying. Select the link above and copy it.");
-  }
-
-  async function share() {
-    try {
-      await navigator.share({
-        title: `Join ${group.name}'s care team`,
-        text: `I'm inviting you to ${group.name}'s care team on FASTapp, to record stories together. Sign in with ${link.email}.`,
-        url: link.url,
-      });
-    } catch {
-      // Closing the share sheet is fine.
-    }
-  }
-
-  if (link) {
-    return (
-      <>
-        <NavBar right={<button className="nav-button strong" onClick={onDone}>Done</button>} />
-        <main className="content team-page">
-          <h1 className="page-title">Send the invite</h1>
-          <p className="lead">
-            Send this link from your phone, by text or email. It opens FASTapp and adds them to {group.name}&apos;s care team.
-          </p>
-          <section className="card">
-            <span className="field-label">Invite link</span>
-            <p className="link-text">{link.url}</p>
-            <p className="hint">Only {link.email} can use it, after signing in with that address.</p>
-          </section>
-          {notice && <p className="notice" role="status">{notice}</p>}
-          <div className="actions">
-            {'share' in navigator && (
-              <button className="pill pill-primary" onClick={share}>
-                <ShareIcon />
-                Share invite
-              </button>
-            )}
-            <button className={`pill ${'share' in navigator ? 'pill-white' : 'pill-primary'}`} onClick={copy}>
-              <CopyIcon />
-              Copy link
-            </button>
-          </div>
-        </main>
-      </>
-    );
-  }
+  if (link) return <SendInvite group={group} link={link} warning={warning} onDone={onDone} />;
 
   return (
     <>
       <NavBar left={backButton} right={menuButton} />
       <main className="content team-page">
-          <h1 className="page-title">{clinicianSetup ? 'Invite a clinician' : 'Invite someone'}</h1>
-        <p className="lead">
-          {clinicianSetup ? 'Create an invite for a clinician. You can share the link after creating it.' : `Choose what they can do on ${group.name}'s care team. You can change it later.`}
-        </p>
+        <h1 className="page-title">{clinicianSetup ? 'Invite a clinician' : 'Invite someone'}</h1>
         <form className="sign-in-form" onSubmit={submit}>
           <label className="field">
-            <span className="field-label">Their email address</span>
+            <span className="field-label">Their email</span>
             <input
               type="email"
               value={email}
@@ -387,12 +345,135 @@ export function InviteSomeone({ user, group, backButton, menuButton, onDone, cli
               spellCheck="false"
               required
             />
-            <span className="hint">They sign in with this address to join.</span>
           </label>
           {!clinicianSetup && <AccessChoice value={access} onChange={setAccess} name="invite-access" />}
           {error && <p className="error" role="alert">{error}</p>}
           <button className="pill pill-primary" type="submit" disabled={busy}>Create invite</button>
         </form>
+      </main>
+    </>
+  );
+}
+
+// The whole invite message in a card: tapping anywhere on it copies the message, to paste into an
+// email or a text. If the browser refuses, the message stays on screen to select and copy by hand,
+// and selecting part of it doesn't copy the whole message again.
+function CopyMessage({ text }) {
+  const [state, setState] = useState(''); // '', 'copied' or 'failed'
+  const copy = async () => setState((await copyText(text)) ? 'copied' : 'failed');
+  const tapCard = () => {
+    if (!window.getSelection()?.toString()) copy();
+  };
+  const label = { '': 'Tap to copy this message', copied: 'Copied', failed: "Couldn't copy. Select the message and copy it." }[state];
+  return (
+    <div className={`copy-card ${state}`} onClick={tapCard}>
+      <button type="button" className="copy-head" onClick={(event) => { event.stopPropagation(); copy(); }}>
+        {state === 'copied' ? <CheckIcon /> : <CopyIcon />}
+        {label}
+      </button>
+      <p className="copy-text">{text}</p>
+    </div>
+  );
+}
+
+// Sending an invite that exists, from the sender's own phone: by email (their email app opens with it
+// filled in), by text (copy the message, then Messages opens), or just the link.
+// `warning` says when the address was already invited, with which access; it stays on the choice screen.
+export function SendInvite({ group, link, warning = '', onDone }) {
+  const [via, setVia] = useState(null); // null, 'email' or 'text'
+  const [showMessage, setShowMessage] = useState(false); // the email's message, to copy if no email app opens
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const message = inviteMessage({ patientName: group.name, email: link.email, url: link.url });
+
+  function choose(next) {
+    setVia(next);
+    setShowMessage(false);
+    setNotice('');
+    setError('');
+    window.scrollTo(0, 0);
+  }
+
+  async function copyLink() {
+    const copied = await copyText(link.url);
+    setNotice(copied ? 'Copied the link.' : '');
+    setError(copied ? '' : `Your browser didn't allow copying. The link is: ${link.url}`);
+  }
+
+  const done = <button className="nav-button strong" onClick={onDone}>Done</button>;
+  const back = (
+    <button className="nav-button" onClick={() => choose(null)}>
+      <BackIcon />
+      Back
+    </button>
+  );
+
+  if (via === 'email') {
+    return (
+      <>
+        <NavBar left={back} right={done} />
+        <main className="content team-page">
+          <h1 className="page-title">Email the invite</h1>
+          <dl className="card send-fields">
+            <dt>To</dt>
+            <dd>{link.email}</dd>
+            <dt>Subject</dt>
+            <dd>{message.subject}</dd>
+          </dl>
+          {showMessage && <CopyMessage text={message.body} />}
+          <div className="actions">
+            <a className="pill pill-primary" href={emailLink({ email: link.email, ...message })}>
+              <MailIcon />
+              Open email
+            </a>
+            {!showMessage && <button className="pill pill-quiet" onClick={() => setShowMessage(true)}>Copy message instead</button>}
+          </div>
+        </main>
+      </>
+    );
+  }
+
+  if (via === 'text') {
+    return (
+      <>
+        <NavBar left={back} right={done} />
+        <main className="content team-page">
+          <h1 className="page-title">Text the invite</h1>
+          <CopyMessage text={message.body} />
+          <div className="actions">
+            <a className="pill pill-primary" href={textLink(message.body)}>
+              <MessageIcon />
+              Open Messages
+            </a>
+          </div>
+        </main>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <NavBar right={done} />
+      <main className="content team-page">
+        <h1 className="page-title">Send the invite</h1>
+        <p className="lead">To <strong>{link.email}</strong></p>
+        {warning && <p className="notice caution" role="status">{warning}</p>}
+        {notice && <p className="notice" role="status">{notice}</p>}
+        {error && <p className="error" role="alert">{error}</p>}
+        <button className="choice-card send-choice" onClick={() => choose('email')}>
+          <span className="choice-icon"><MailIcon /></span>
+          <span className="choice-text"><strong>Email</strong></span>
+        </button>
+        <button className="choice-card send-choice" onClick={() => choose('text')}>
+          <span className="choice-icon"><MessageIcon /></span>
+          <span className="choice-text"><strong>Text</strong></span>
+        </button>
+        <div className="actions">
+          <button className="pill pill-quiet" onClick={copyLink}>
+            <CopyIcon />
+            Copy link
+          </button>
+        </div>
       </main>
     </>
   );
