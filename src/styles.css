@@ -2055,13 +2055,87 @@ body:has(.guide[open]) { overflow: hidden; }
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-/* An invite link, shown whole so it can be checked or selected. */
-.link-text {
+/* Sending an invite: Email and Text, each a card with its icon in the accent color. */
+.send-choice {
+  align-items: center;
+}
+
+.send-choice .choice-icon {
+  color: var(--primary);
+  background-color: var(--primary-soft);
+}
+
+/* A button that opens another app, such as "Open email" (a mailto: link). */
+a.pill {
+  text-decoration: none;
+}
+
+/* An email's To and Subject. */
+.send-fields {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.5rem 1rem;
   margin: 0;
-  font-size: 0.9375rem;
-  font-weight: 500;
+}
+
+.send-fields dt {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+  color: var(--muted);
+}
+
+.send-fields dd {
+  margin: 0;
+  line-height: 1.5rem;
   overflow-wrap: anywhere;
-  user-select: all;
+}
+
+/* The invite message. Tapping anywhere on it copies it. */
+.copy-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 2px dashed var(--primary);
+  border-radius: 1.5rem;
+  background-color: var(--surface);
+  cursor: pointer;
+}
+
+.copy-card.copied {
+  border-style: solid;
+  border-color: var(--done-fill);
+}
+
+.copy-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem;
+  border: none;
+  font-weight: 600;
+  text-align: left;
+  color: var(--primary);
+  background-color: var(--primary-soft);
+}
+
+.copy-card.copied .copy-head {
+  color: var(--done-text);
+  background-color: var(--done-bg);
+}
+
+.copy-card.failed .copy-head {
+  color: var(--text);
+  background-color: var(--well);
+}
+
+.copy-text {
+  margin: 0;
+  padding: 1rem 1.25rem 1.25rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
 }
 
 .menu-account {

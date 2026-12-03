@@ -170,7 +170,9 @@ The lead caregiver can do everything.
 Members who joined before access levels count as Record and edit stories.
 The app hides what someone's level doesn't include, and the rules enforce it.
 - **Care team screen**: the lead caregiver, the family and friends with each person's access level, and (for the lead caregiver and administrators) invites not yet accepted.
-The lead caregiver or an administrator invites someone by email address with an access level, gets a link to send from their own phone (Share or Copy), and can copy an invite's link again, cancel it, change a member's access, or remove a member.
+The lead caregiver or an administrator invites someone by email address with an access level, then sends the invite from their own phone or computer: **Email** opens their email app and **Text** opens Messages, each with the invite message filled in (the link, the 3 steps to join, and a tip to bookmark the link), and the message can also be copied with one tap.
+The app doesn't send email itself, since Firebase's free plan can't.
+They can copy an invite's link again, cancel it, change a member's access, or remove a member.
 Nobody can change their own access or the lead caregiver's.
 - **Invite links** (`?group=<groupId>&invite=<inviteId>`) open a join screen after signing in: who invited you to whose care team, and **Join**.
 Only someone signed in with the invited email address, confirmed, can use it, and joining uses it up.
@@ -361,7 +363,8 @@ Everything else is denied.
 - `src/access.js`: the 4 access levels and what each allows.
 - `src/SignIn.jsx`: the sign-in screen (with its welcome panel on a computer).
 - `src/JoinGroup.jsx`: the screen an invite link opens.
-- `src/CareTeam.jsx`: the Care team screen and the Invite someone screen.
+- `src/CareTeam.jsx`: the Care team screen, the Invite someone screen, and sending an invite by email or text.
+- `src/inviteMessage.js`: the invite message, and the mailto: and sms: links that open it in the sender's email app or Messages.
 - `src/CareTeams.jsx`: the Your care teams and Start a care team screens.
 - `src/storage.js`: saves, lists, loads, moves, swaps, replaces (after an edit) and deletes stories in Firestore.
 - `src/firebase.js`: connects to Firebase with the config from the `.env` files, or to the emulator.
