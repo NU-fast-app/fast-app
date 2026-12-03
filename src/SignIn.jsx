@@ -52,7 +52,7 @@ export default function SignIn({ invited }) {
   const title = { start: 'Welcome to FASTapp', signIn: 'Sign in with email', create: 'Create an account', reset: 'Reset your password' }[step];
   const lead = {
     start: invited
-      ? 'Sign in to accept your invite. Use the email address the invite was sent to.'
+      ? 'Sign in with the email your invite was sent to.'
       : "Record family stories for your loved one's FAST therapy, together with their care team.",
     signIn: 'Use the email address and password you signed up with.',
     create: "Your name is how the care team will see you. We'll send you an email to confirm your address.",

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import NavBar from './NavBar.jsx';
 import { checkEmailVerified, sendVerificationEmail } from './auth.js';
-import { accessDoes, accessLabel } from './access.js';
+import { accessDoes } from './access.js';
 import { acceptInvite, getInvite } from './group.js';
 
 // Opened from an invite link (?group=...&invite=...): who invited you to which care team, and Join.
@@ -37,6 +37,11 @@ export default function JoinGroup({ user, groupId, inviteId, onJoined, onDismiss
   }
 
   const join = () => run(async () => {
+    // Opening the app reloads the account, so it can show the address as confirmed while the sign-in
+    // token, which the rules check, still says it isn't (for up to an hour). A fresh token first.
+    if (!(await checkEmailVerified())) {
+      throw new Error("Your email address isn't confirmed yet. Open the link in the email, then try again.");
+    }
     try {
       await acceptInvite(invite, groupId, user);
     } catch (err) {
@@ -79,14 +84,12 @@ export default function JoinGroup({ user, groupId, inviteId, onJoined, onDismiss
         <h1 className="page-title">
           {invite.invitedByName} invited you to {invite.groupName}&apos;s care team
         </h1>
-        <p className="lead">
-          With <strong>{accessLabel(invite.access)}</strong> access, you&apos;ll be able to {accessDoes(invite.access)}.
-        </p>
+        <p className="lead">You can {accessDoes(invite.access)}.</p>
         {!user.emailVerified && (
           <section className="card">
-            <strong>First, confirm your email address</strong>
+            <strong>Confirm your email</strong>
             <p className="card-text">
-              We sent a link to <strong>{user.email}</strong>. Open it, then come back here.
+              Open the link we sent to <strong>{user.email}</strong>, then come back.
             </p>
           </section>
         )}
@@ -98,7 +101,7 @@ export default function JoinGroup({ user, groupId, inviteId, onJoined, onDismiss
           ) : (
             <>
               <button className="pill pill-primary" onClick={confirmed} disabled={busy}>I&apos;ve confirmed it</button>
-              <button className="pill pill-white" onClick={resend} disabled={busy}>Send the email again</button>
+              <button className="pill pill-white" onClick={resend} disabled={busy}>Send it again</button>
             </>
           )}
           <button className="pill pill-quiet" onClick={onDismiss} disabled={busy}>Not now</button>

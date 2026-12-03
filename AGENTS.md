@@ -172,10 +172,12 @@ The app hides what someone's level doesn't include, and the rules enforce it.
 - **Care team screen**: the lead caregiver, the family and friends with each person's access level, and (for the lead caregiver and administrators) invites not yet accepted.
 The lead caregiver or an administrator invites someone by email address with an access level, then sends the invite from their own phone or computer: **Email** opens their email app and **Text** opens Messages, each with the invite message filled in (the link, the 3 steps to join, and a tip to bookmark the link), and the message can also be copied with one tap.
 The app doesn't send email itself, since Firebase's free plan can't.
-They can copy an invite's link again, cancel it, change a member's access, or remove a member.
+They can send an invite again (the same Email or Text choice), cancel it, change a member's access, or remove a member.
 Nobody can change their own access or the lead caregiver's.
 - **Invite links** (`?group=<groupId>&invite=<inviteId>`) open a join screen after signing in: who invited you to whose care team, and **Join**.
 Only someone signed in with the invited email address, confirmed, can use it, and joining uses it up.
+Join gets a fresh sign-in token first: opening the app reloads the account, so it can show the address as confirmed while the token the rules check still says it isn't, for up to an hour.
+Once someone has joined, the same link just opens the app, which is why the invite message says to bookmark it.
 - **Your care teams**: switch between the care teams you're on, or start another.
 The current one is in the URL as `?group=<groupId>`; without it the app opens the one used last on that device.
 - **Home**: whose care team it is, then playback progress (the client asked to remove the "N of 4 sets ready" card).

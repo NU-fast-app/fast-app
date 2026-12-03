@@ -59,6 +59,7 @@ export default function CareTeam({ user, group, notice: startNotice, menuButton,
   const [open, setOpen] = useState(null); // the row whose options are showing: a uid or an invite id
   const [confirming, setConfirming] = useState(null); // a member uid to remove, or 'leave'
   const [changing, setChanging] = useState(null); // { uid, access } while changing someone's access
+  const [resending, setResending] = useState(null); // an invite to send again
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState(startNotice);
@@ -94,12 +95,6 @@ export default function CareTeam({ user, group, notice: startNotice, menuButton,
     }
   }
 
-  async function copy(invite) {
-    const copied = await copyText(inviteLink(group.id, invite.id));
-    setNotice(copied ? `Copied the invite link for ${invite.email}.` : '');
-    setError(copied ? '' : `Your browser didn't allow copying. The link is: ${inviteLink(group.id, invite.id)}`);
-  }
-
   async function leave() {
     setBusy(true);
     setError('');
@@ -117,6 +112,11 @@ export default function CareTeam({ user, group, notice: startNotice, menuButton,
     setConfirming(null);
     setChanging(null);
   };
+  if (resending) {
+    const link = { email: resending.email, url: inviteLink(group.id, resending.id) };
+    return <SendInvite group={group} link={link} onDone={() => { setResending(null); setOpen(null); }} />;
+  }
+
   const owner = members?.find((m) => m.uid === group.ownerId);
   const others = members?.filter((m) => m.uid !== group.ownerId) ?? [];
 
@@ -244,7 +244,7 @@ export default function CareTeam({ user, group, notice: startNotice, menuButton,
                       </div>
                       {open === invite.id && (
                         <div className="story-actions double">
-                          <button className="action edit" onClick={() => copy(invite)}>Copy link</button>
+                          <button className="action edit" onClick={() => { setResending(invite); window.scrollTo(0, 0); }}>Send again</button>
                           <button className="action delete" onClick={() => run(() => cancelInvite(group.id, invite.id), `Canceled the invite to ${invite.email}.`)} disabled={busy}>
                             Cancel invite
                           </button>
