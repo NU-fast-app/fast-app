@@ -94,7 +94,7 @@ The edited story gets a new id and a new `createdAt`, so it moves to the end of 
 Never take a length from an `<audio>` element.
 - **Sessions are saved once, then only marked as ended and answered.** Each play of a set is a document in `groups/{groupId}/sessions`, written by the member who played it, with the checklist answers checked against fixed lists.
 The only updates the rules allow are its player adding `endedAt` (server time) once, then `after` (the answers to the questions after it) once, and nobody can delete one, so the history of what was played can't be rewritten.
-A group's `hearingAid` can be added once by any member and never changed.
+A group's optional `hearingAid` is set at creation or updated by a member who can play.
 - **The limits live in two places.** `src/stories.js` (`STORY_MAX`, `NAME_MAX`, `SET_MIN`, `SET_MAX`) and `firestore.rules` (the 5:00 and 1:00 limits, 5 chunks, 5 MB).
 Change both together.
 
@@ -155,8 +155,10 @@ Dragging the progress bar to the end counts as finishing too.
 - `after` asks about each behavior in `AFTER` (the 7 in `AWAKE`, plus 2) with the answers in `CHANGES`, then whether the patient became agitated.
 **Done** saves them on the session as `after` (`saveAfter()`), which the rules allow only once the session has `endedAt`; if marking it ended failed earlier, saving the answers tries that again first.
 If the session itself was never saved, the screen says the answers can't be saved either, and Done just leaves.
-- The sound check is a chime made in the browser (`chimeWav()` in `src/chime.js`): four rising bell notes, about 3 seconds, normalized to about a voice recording's loudness, so the volume set with it suits the stories.
-- The hearing aid question shows until a care team has answered it, then the checklist adds "hearing aid in place" for a patient who uses one.
+- The default sound check is a chime made in the browser (`chimeWav()` in `src/chime.js`): four rising bell notes, about 3 seconds, normalized to about a voice recording's loudness, so the volume set with it suits the stories.
+- Care team setup asks about hearing accommodations, with the first playback as a fallback for older teams.
+- If an accommodation is needed, the checklist includes a reminder and the sound check opens a dialog with up to eight seconds of story audio from the selected set.
+  The caregiver confirms the volume is comfortable before continuing.
 The eligibility survey is meant to ask it, once it's built.
 - While the app is being tested there's no gate: any set with stories can be played. Later, playing opens only once a clinician approves all 4 sets.
 - `PREPARE` and `AWAKE` are mirrored in `firestore.rules` (`isValidSession()`); change both together.

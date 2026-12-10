@@ -111,9 +111,9 @@ npm run test:rules   # the security rules tests (tests/rules.test.js), against t
 npm run lint         # ESLint (eslint.config.js): errors fail, effect-dependency warnings don't
 ```
 
-`npm run dev:local` starts the Firestore and Auth emulators (project `demo-fast-app`, with the real `firestore.rules`), runs `scripts/seed.js`, then starts Vite in `emulator` mode.
+`npm run dev:local` starts the Firestore and Auth emulators (project `demo-fast-app`, with the real `firestore.rules`), restores `.firebase/local-emulators/` or runs `scripts/seed.js` on the first run, then starts Vite in `emulator` mode.
 It needs Java 21 or newer.
-Ctrl+C stops all of it, and the local data resets on the next start.
+Ctrl+C exports local Auth and Firestore data before shutdown so the next run can restore it.
 The Emulator UI at http://127.0.0.1:4000 shows the local database and accounts, and the links in emails Firebase would have sent.
 The seed writes through the security rules, the way the app does, so a data model change the rules reject makes it fail.
 
@@ -221,7 +221,7 @@ The set and individual story players have seek bars that move through the name a
 For testing, any set with stories can be played; later, playing opens only once all 4 sets are approved.
   1. **Is Sam awake?**: tick the signs of being awake.
 With none, the app suggests waiting an hour or gently waking them, and offers **Continue** or **Not now**.
-  2. **Get ready**: the first time, whether the patient uses a hearing aid (saved for the care team); a sound check that plays a short chime (`src/chime.js`); and a checklist (hearing aid in place if they use one, the patient told, earbuds in, door closed and room quiet, out of view).
+  2. **Get ready**: a sound check that plays a story preview in a dialog if the patient needs a hearing accommodation, or a short chime otherwise; and a checklist (hearing aid in place if they use one, the patient told, earbuds in, door closed and room quiet, out of view).
 Continue stays greyed out until every item is ticked.
   3. **Playing**: a random set not yet played today, its stories shuffled, with the time left.
 The session is saved when Play is first tapped and marked as ended if the set plays to the end, which ends with "Take the earbuds out".
@@ -328,7 +328,8 @@ Someone joins with exactly the access level of their invite.
 Nobody can add themselves to a group except by starting it or accepting an invite for their own confirmed email address.
 Stories keep the earlier checks: every field with the right type and limits (including the 5:00 story limit, counting the name clip), saved and deleted only together with all of their audio, and the only edits are moving a story (`affect` and `setNumber`, to a valid affect and set 1 or 2), deleting it (adding `deletedAt` and `deletedBy`) and restoring it.
 Members who can play save a session for each set they play, once, and the player adds `endedAt` when it plays to the end, then `after` (the answers to the questions after it); nothing else about a session changes, nobody can delete one, and its checklist answers must come from fixed lists.
-Any member who can play answers the hearing aid question once (`hearingAid` on the group); it can't change after that.
+The care team sets `hearingAid` at setup.
+Any member who can play can update it in Listening settings.
 Deleting is a soft delete: a story and its audio can be removed for good only after it has been deleted for 30 days (`RECOVERY_DAYS` in `src/stories.js`, mirrored in the rules).
 The free plan can't run scheduled jobs, so the app removes expired stories whenever a member loads the stories (`removeExpiredStories()`).
 Everything else is denied.

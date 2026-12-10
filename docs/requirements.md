@@ -123,7 +123,9 @@ If an edit makes a set too long, go to its list of stories to pick one to edit; 
 
 Built: the Play button, the pre-session checklist, picking a random set not yet played today with its stories shuffled, playing it with the time left, and saving each session (who played it, when, which set, and the checklist answers).
 While the app is being tested, any set with stories can be played; the gate on approval comes later.
-The hearing aid question is asked the first time a care team plays, until the eligibility survey asks it.
+Care team setup asks whether the patient needs a hearing aid or another hearing accommodation.
+Older teams without an answer see the question before their first playback.
+The answer can be updated under Care team listening settings.
 Also built: progress on Home, and the post-session checklist, with its answers saved on each session.
 Not built: play instructions, the 2-hour warning and reminders, and showing the post-session answers anywhere.
 

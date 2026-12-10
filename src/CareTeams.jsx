@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Avatar, InviteSomeone } from './CareTeam.jsx';
+import HearingAidChoice from './HearingAidChoice.jsx';
 import NavBar from './NavBar.jsx';
-import { createGroup, createInvite, inviteLink, listInvites, listMembers, normalizeEmail, setOwnerSetup } from './group.js';
+import { createGroup, createInvite, inviteLink, listInvites, listMembers, normalizeEmail, setHearingAid, setOwnerSetup } from './group.js';
 import { CheckIcon, ChevronIcon, PlusIcon } from './icons.jsx';
 
 // Your care teams: everyone you record stories for. Picking one makes it the current team.
@@ -52,10 +53,10 @@ export function StartCareTeam({ user, first, notice, backButton, menuButton, onS
   const [step, setStep] = useState('name');
   const [createdGroup, setCreatedGroup] = useState(null);
 
-  async function ensureGroup(role) {
+  async function ensureGroup(role, hearingAid) {
     if (createdGroup) return createdGroup;
-    const id = await createGroup(user, name, role);
-    const group = { id, name: name.trim(), ownerId: user.uid, ownerRole: role, clinicianParticipation: null };
+    const id = await createGroup(user, name, role, hearingAid);
+    const group = { id, name: name.trim(), ownerId: user.uid, ownerRole: role, clinicianParticipation: null, hearingAid };
     setCreatedGroup(group);
     return group;
   }
@@ -131,6 +132,7 @@ export function CareTeamSetup({ user, group, ensureGroup, backButton, menuButton
   });
   const [role, setRole] = useState(group.ownerRole ?? draft?.role ?? '');
   const [choice, setChoice] = useState(draft?.choice === 'yes' || draft?.choice === 'no' ? draft.choice : '');
+  const [hearingAid, setHearingAidAnswer] = useState(group.hearingAid);
   const [email, setEmail] = useState('');
   const [confirming, setConfirming] = useState(false);
   const [link, setLink] = useState(null);
@@ -143,6 +145,12 @@ export function CareTeamSetup({ user, group, ensureGroup, backButton, menuButton
   function clearDraft() {
     try { if (draftKey) localStorage.removeItem(draftKey); } catch { /* Storage is optional. */ }
   }
+  async function saveHearingPreference(ownerRole) {
+    const targetGroup = ensureGroup ? await ensureGroup(ownerRole, hearingAid) : group;
+    if (targetGroup.hearingAid !== hearingAid) await setHearingAid(targetGroup.id, hearingAid);
+    return targetGroup;
+  }
+
   async function submit(event) {
     event.preventDefault();
     setError('');
@@ -150,7 +158,7 @@ export function CareTeamSetup({ user, group, ensureGroup, backButton, menuButton
     setBusy(true);
     const address = normalizeEmail(email);
     try {
-      const targetGroup = ensureGroup ? await ensureGroup('caregiver') : group;
+      const targetGroup = await saveHearingPreference('caregiver');
       const [members, invites] = await Promise.all([listMembers(targetGroup), listInvites(targetGroup.id)]);
       if (members.some((member) => member.email === address)) throw new Error(`${address} is already on the care team.`);
       const existing = invites.find((invite) => invite.email === address);
@@ -167,7 +175,7 @@ export function CareTeamSetup({ user, group, ensureGroup, backButton, menuButton
     setBusy(true);
     setError('');
     try {
-      const targetGroup = ensureGroup ? await ensureGroup(role) : group;
+      const targetGroup = await saveHearingPreference(role);
       await setOwnerSetup(targetGroup.id, role, role === 'clinician' ? null : 'no');
       await onSaved();
       clearDraft();
@@ -187,6 +195,7 @@ export function CareTeamSetup({ user, group, ensureGroup, backButton, menuButton
         <button className="pill pill-primary" onClick={finish} disabled={busy}>Finish setup</button>
       </div> : <form className="sign-in-form setup-form" onSubmit={submit}>
         <RoleChoice value={role} onChange={(value) => { setRole(value); remember(value, choice); setError(''); }} />
+        <HearingAidChoice name={group.name} value={hearingAid} onChange={setHearingAidAnswer} disabled={busy} />
         {role === 'caregiver' && <fieldset className="checklist setup-question">
           <legend className="field-label">Do you have a clinician who will participate in the study and complete the initial assessment?</legend>
           {['yes', 'no'].map((answer) => <label key={answer} className={`check-row${choice === answer ? ' on' : ''}`}>
@@ -200,7 +209,7 @@ export function CareTeamSetup({ user, group, ensureGroup, backButton, menuButton
           <span className="hint">They sign in with this address to join.</span>
         </label>}
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="pill pill-primary" type="submit" disabled={busy || !role || (role === 'caregiver' && (!choice || (choice === 'yes' && !email.trim())))}>{role === 'caregiver' && choice === 'yes' ? 'Complete' : 'Continue'}</button>
+        <button className="pill pill-primary" type="submit" disabled={busy || hearingAid === undefined || !role || (role === 'caregiver' && (!choice || (choice === 'yes' && !email.trim())))}>{role === 'caregiver' && choice === 'yes' ? 'Complete' : 'Continue'}</button>
       </form>}
     </main>
   </>;

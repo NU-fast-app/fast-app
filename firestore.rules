@@ -25,9 +25,9 @@ rules_version = '2';
 // Optional owner setup fields, absent for legacy groups; only the owner may update them:
 //   - ownerRole: "caregiver" or "clinician"
 //   - clinicianParticipation: "yes" or "no" for a caregiver, null for a clinician or while unanswered
-// Field added later, once:
+// Optional hearing preference for new and existing care teams:
 //   - hearingAid: bool - whether the patient uses a hearing aid or other hearing accommodation,
-//     answered by a member who can play the first time a set is played; it can't be changed after that
+//     set during setup or updated by a member who can play
 // Only members can read a group. It's created together with its owner's member document.
 //
 // Subcollection: groups/{groupId}/members/{uid}
@@ -248,7 +248,8 @@ service cloud.firestore {
 
     function isValidGroup(groupId, data) {
       let fields = ['id', 'name', 'ownerId', 'createdAt', 'updatedAt'];
-      return data.keys().hasAll(fields) && data.keys().hasOnly(fields.concat(['ownerRole', 'clinicianParticipation']))
+      return data.keys().hasAll(fields) && data.keys().hasOnly(fields.concat(['ownerRole', 'clinicianParticipation', 'hearingAid']))
+        && (!('hearingAid' in data) || data.hearingAid is bool)
         && ((!('ownerRole' in data) && !('clinicianParticipation' in data)) || isValidOwnerSetup(data))
         && isValidGroupId(groupId)
         && data.id == groupId
@@ -311,10 +312,9 @@ service cloud.firestore {
         && isAccessLevel(request.resource.data.access);
     }
 
-    // Answering whether the patient uses a hearing aid: added once, and nothing else changes.
+    // Answering whether the patient uses a hearing aid: only the hearing preference can change.
     function isSettingHearingAid() {
-      return !('hearingAid' in resource.data)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hearingAid'])
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hearingAid'])
         && request.resource.data.hearingAid is bool;
     }
 

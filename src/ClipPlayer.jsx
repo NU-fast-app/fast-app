@@ -8,7 +8,7 @@ let current = null; // { pause } of the player that is playing
 const NO_CLIPS = [];
 
 // Plays several clips back to back as if they were one recording (e.g. the name clip, then the story,
-// or a whole set of stories). `clips` is a list of { blob, duration, label? }; pass the same array on
+// or a whole set of stories). `clips` is a list of { blob, duration, label?, endAt? }; pass the same array on
 // every render (e.g. from useMemo), or playback restarts; null while the audio is still loading.
 // The durations come from the recorder, because some browsers write recordings without a length
 // the player can read. A clip's `label` (e.g. the story's title) shows while it plays.
@@ -84,7 +84,14 @@ export default function ClipPlayer({
 
   function handleTimeUpdate() {
     if (pendingSeek.current !== null || !list[index]) return;
-    const clipTime = Math.min(audioRef.current.currentTime * 1000, list[index].duration);
+    const audio = audioRef.current;
+    const elapsed = audio.currentTime * 1000;
+    if (!audio.paused && list[index].endAt && elapsed >= list[index].endAt) {
+      audio.pause();
+      handleEnded();
+      return;
+    }
+    const clipTime = Math.min(elapsed, list[index].duration);
     setPosition(offset + clipTime);
   }
 
@@ -169,7 +176,7 @@ export default function ClipPlayer({
           </span>
         </span>
         {trailing}
-        {progress}
+        {!list[index]?.endAt && progress}
       </div>
       </>
     );

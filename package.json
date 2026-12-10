@@ -7,7 +7,7 @@
     "dev": "vite",
     "dev:mobile": "vite --host --mode mobile",
     "dev:remote": "vite --mode dev",
-    "dev:local": "firebase emulators:exec --only firestore,auth --ui --project demo-fast-app \"node scripts/seed.js && vite --mode emulator\"",
+    "dev:local": "sh scripts/dev-local.sh",
     "build": "vite build",
     "build:dev": "vite build --mode dev",
     "deploy:dev": "vite build --mode dev && firebase deploy --only firestore,hosting --project dev",
