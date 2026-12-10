@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import HearingAidChoice from './HearingAidChoice.jsx';
 import NavBar from './NavBar.jsx';
-import { ACCESS, accessDoes, accessLabel, canManage } from './access.js';
+import { ACCESS, accessDoes, accessLabel, canManage, canPlay } from './access.js';
 import {
-  cancelInvite, createInvite, inviteLink, listInvites, listMembers, normalizeEmail, removeMember, setMemberAccess, setOwnerSetup,
+  cancelInvite, createInvite, inviteLink, listInvites, listMembers, normalizeEmail, removeMember, setHearingAid, setMemberAccess, setOwnerSetup,
 } from './group.js';
 import { BackIcon, CheckIcon, CopyIcon, MailIcon, MessageIcon, MoreIcon, PlusIcon } from './icons.jsx';
 import { emailLink, inviteMessage, textLink } from './inviteMessage.js';
@@ -51,7 +52,7 @@ async function copyText(text) {
 // The Care team screen: who's on the team and what each person can do. The lead caregiver and
 // administrators invite people, change their access and remove them. Members can leave; the lead
 // caregiver can't, since every team needs one.
-export default function CareTeam({ user, group, notice: startNotice, menuButton, backButton, onInvite, onLeft }) {
+export default function CareTeam({ user, group, notice: startNotice, menuButton, backButton, onInvite, onLeft, onHearingAid }) {
   const isOwner = group.ownerId === user.uid;
   const manager = canManage(group.access);
   const [members, setMembers] = useState(null);
@@ -204,6 +205,26 @@ export default function CareTeam({ user, group, notice: startNotice, menuButton,
         </p>
         {notice && <p className="notice" role="status">{notice}</p>}
         {error && <p className="error" role="alert">{error}</p>}
+
+        {canPlay(group.access) && (
+          <section className="group-section">
+            <h2 className="group-label">Listening settings</h2>
+            <HearingAidChoice name={group.name} value={group.hearingAid} disabled={busy} onChange={async (answer) => {
+              if (group.hearingAid === answer) return;
+              setBusy(true);
+              setError('');
+              try {
+                await setHearingAid(group.id, answer);
+                onHearingAid(answer);
+                setNotice('Listening settings saved.');
+              } catch (err) {
+                setError(`Could not save listening settings: ${err.message}`);
+              } finally {
+                setBusy(false);
+              }
+            }} />
+          </section>
+        )}
 
         {!members ? (
           !error && <p className="lead">Loading the care team...</p>

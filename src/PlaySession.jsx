@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ClipPlayer from './ClipPlayer.jsx';
 import { CHIME_DURATION, chimeWav } from './chime.js';
+import HearingAidChoice from './HearingAidChoice.jsx';
+import StorySoundCheck from './StorySoundCheck.jsx';
 import NavBar from './NavBar.jsx';
 import { setHearingAid } from './group.js';
 import { CheckIcon } from './icons.jsx';
@@ -30,6 +32,7 @@ export default function PlaySession({ group, stories, onHearingAid, onDone, onCa
   const [clips, setClips] = useState(null); // the set's clips in playing order, once loaded
   const [step, setStep] = useState('awake'); // 'awake', 'prepare', 'playing', 'done' or 'after'
   const [hearingAid, setHearingAidAnswer] = useState(group.hearingAid); // undefined until answered
+  const [checkingSound, setCheckingSound] = useState(false);
   const [prepared, setPrepared] = useState([]); // checklist keys ticked
   const [awake, setAwake] = useState([]); // signs of being awake ticked
   const [notAwake, setNotAwake] = useState(false); // asking whether to go on with no signs of being awake
@@ -70,7 +73,13 @@ export default function PlaySession({ group, stories, onHearingAid, onDone, onCa
   const soundCheck = useMemo(() => [{ blob: chimeWav(), duration: CHIME_DURATION }], []);
 
   const items = prepareItems(hearingAid === true);
-  const ready = hearingAid !== undefined && items.every((item) => prepared.includes(item.key));
+  const needsAccommodation = hearingAid === true;
+  const checklistItems = needsAccommodation ? items.filter(({ key }) => key !== 'soundCheck') : items;
+  const storyClips = clips?.filter((clip, index) => index % 2 === 1 && clip.duration > 0 && clip.blob.size);
+  const previewClip = storyClips?.find((clip) => clip.duration >= 8000)
+    ?? storyClips?.reduce((longest, clip) => !longest || clip.duration > longest.duration ? clip : longest, null);
+  const ready = hearingAid !== undefined && checklistItems.every((item) => prepared.includes(item.key))
+    && (!needsAccommodation || !!previewClip);
   const answered = AFTER.every((behavior) => changes[behavior.key]) && agitated !== null;
   const set = plan && !plan.none ? setName(plan.affect, plan.setNumber) : '';
 
@@ -94,6 +103,12 @@ export default function PlaySession({ group, stories, onHearingAid, onDone, onCa
       setSaving(false);
       onHearingAid(hearingAid);
     }
+    if (needsAccommodation) setCheckingSound(true);
+    else startPlaybackStep();
+  }
+
+  function startPlaybackStep() {
+    setCheckingSound(false);
     setStep('playing');
     window.scrollTo(0, 0);
   }
@@ -244,36 +259,39 @@ export default function PlaySession({ group, stories, onHearingAid, onDone, onCa
             <p className="lead">Before you start, out of {name}&apos;s hearing, check each of these.</p>
 
             {group.hearingAid === undefined && (
-              <section className="field">
-                <span className="field-label" id="hearing-aid-label">Does {name} use a hearing aid or other hearing accommodation?</span>
-                <div className="segmented" role="radiogroup" aria-labelledby="hearing-aid-label">
-                  <button role="radio" aria-checked={hearingAid === true} onClick={() => setHearingAidAnswer(true)}>Yes</button>
-                  <button role="radio" aria-checked={hearingAid === false} onClick={() => setHearingAidAnswer(false)}>No</button>
-                </div>
+              <HearingAidChoice name={name} value={hearingAid} onChange={setHearingAidAnswer} disabled={saving} />
+            )}
+
+            {!needsAccommodation && (
+              <section className="card" aria-label="Sound check">
+                <p className="card-text">
+                  Put the earbuds in your own ears and play the sound check. Set the volume so it&apos;s clear and comfortable.
+                </p>
+                <ClipPlayer clips={soundCheck} compact title="Sound check" details="A short chime" />
               </section>
             )}
 
-            <section className="card" aria-label="Sound check">
-              <p className="card-text">
-                Put the earbuds in your own ears and play the sound check. Set the volume so it&apos;s clear and comfortable.
-              </p>
-              <ClipPlayer clips={soundCheck} compact title="Sound check" details="A short chime" />
-            </section>
-
             <Checklist
               label="Before playing"
-              options={items.map((item) => ({ key: item.key, label: item.label(name) }))}
+              options={checklistItems.map((item) => ({ key: item.key, label: item.label(name) }))}
               checked={prepared}
               onToggle={(key) => toggle(prepared, setPrepared, key)}
             />
             {errorMessage}
             <div className="actions">
               <button className="pill pill-primary" onClick={finishPreparing} disabled={!ready || saving}>
-                {saving ? 'Saving...' : 'Continue'}
+                {saving ? 'Saving...' : needsAccommodation ? 'Sound check' : 'Continue'}
               </button>
+              {needsAccommodation && !previewClip && (
+                <p className="footnote">{clips ? 'This set has no story audio to preview.' : 'Loading the story preview...'}</p>
+              )}
               {!ready && <p className="footnote">Tick every item to continue.</p>}
             </div>
           </>
+        )}
+
+        {checkingSound && previewClip && (
+          <StorySoundCheck clip={previewClip} onConfirm={startPlaybackStep} onCancel={() => setCheckingSound(false)} />
         )}
 
         {step === 'playing' && (

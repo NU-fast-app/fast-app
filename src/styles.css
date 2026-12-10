@@ -605,6 +605,7 @@ button:disabled {
   background-color: var(--surface);
   box-shadow: 0 0 0 1px var(--line), 0 16px 40px rgb(20 20 40 / 0.2);
 }
+.sound-check-dialog { height: auto; max-height: calc(100% - 2rem); }
 .guide[open] { display: flex; } /* the title and buttons stay put while a long card scrolls */
 .guide::backdrop { background-color: rgb(20 20 40 / 0.35); }
 body:has(.guide[open]) { overflow: hidden; }
@@ -1345,7 +1346,8 @@ body:has(.guide[open]) { overflow: hidden; }
 }
 
 .segmented label.on,
-.segmented button[aria-checked='true'] {
+.segmented button[aria-checked='true'],
+.segmented button[aria-pressed='true'] {
   background-color: var(--surface);
   box-shadow: var(--shadow-small);
 }

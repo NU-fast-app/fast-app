@@ -107,6 +107,10 @@ describe('starting a group', () => {
     await assertFails(start(as(MIA), MIA, 'rosa', { ownerRole: 'clinician', clinicianParticipation: 'yes' }));
     await assertFails(start(as(MIA), MIA, 'rosa', { ownerRole: 'caregiver' }));
   });
+  test('a new group can set a boolean hearing preference', async () => {
+    await assertSucceeds(start(as(MIA), MIA, 'rosa', { hearingAid: true }));
+    await assertFails(start(as(MIA), MIA, 'jane', { hearingAid: 'yes' }));
+  });
   test('the owner is an administrator', async () => {
     access = 'player';
     await assertFails(start(as(MIA), MIA, 'rosa'));
@@ -401,9 +405,10 @@ describe('hearing aid', () => {
   test('not someone who only records', () => assertFails(answer(JEFF, { hearingAid: true })));
   test('it must be yes or no', () => assertFails(answer(PAT, { hearingAid: 'yes' })));
   test('nothing else changes with it', () => assertFails(answer(PAT, { hearingAid: false, name: 'Sam' })));
-  test('once answered, it cannot change', async () => {
+  test('a member who can play can update an existing answer', async () => {
     await assertSucceeds(answer(PAT, { hearingAid: false }));
-    await assertFails(answer(ANN, { hearingAid: true }));
+    await assertFails(answer(JEFF, { hearingAid: true }));
+    await assertSucceeds(answer(ANN, { hearingAid: true }));
   });
 });
 

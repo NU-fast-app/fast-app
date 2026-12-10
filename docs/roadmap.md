@@ -24,7 +24,7 @@ Moving them to `groups/{groupId}/stories` would make the paths match the access,
 
 - The survey in [requirements.md](requirements.md#qualification-survey-slides-7-to-9---not-built) gates creating a treatment.
 - Keep the answers on the group (the care team); the pre-session checklist needs to know about a hearing aid.
-The group's `hearingAid` is already there, answered the first time a set is played; the survey should set it instead.
+The group's `hearingAid` is already set during setup and editable in Listening settings; the survey can use the same field.
 - Confirm the inverted-looking branch in question 2 with the client first.
 
 ## 3. Clinician comments and approval

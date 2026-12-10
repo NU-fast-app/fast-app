@@ -59,15 +59,14 @@ export async function listMyGroups(uid) {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-// Whether the patient uses a hearing aid (or another hearing accommodation), asked the first time
-// someone plays a set. It's answered once per care team; the eligibility survey will ask it later.
+// The patient's hearing accommodation preference, shared by the care team.
 export function setHearingAid(groupId, hearingAid) {
   return updateDoc(groupRef(groupId), { hearingAid });
 }
 
 // Start a group with the signed-in person as its owner and first member, in one batch.
 // Returns the new group's ID.
-export async function createGroup(user, patientName, ownerRole) {
+export async function createGroup(user, patientName, ownerRole, hearingAid) {
   const id = newGroupId();
   const batch = writeBatch(db);
   batch.set(groupRef(id), {
@@ -75,6 +74,7 @@ export async function createGroup(user, patientName, ownerRole) {
     name: patientName.trim(),
     ownerId: user.uid,
     ...(ownerRole ? { ownerRole, clinicianParticipation: null } : {}),
+    ...(typeof hearingAid === 'boolean' ? { hearingAid } : {}),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });

@@ -203,8 +203,19 @@ function CareApp({ user }) {
       .then((list) => {
         if (!cancelled) setGroups(list);
       })
-      .catch((err) => {
-        if (!cancelled) setGroupsError(`Could not load your care teams: ${err.message}`);
+      .catch(async (err) => {
+        if (cancelled) return;
+        // A saved sign-in can outlive a local Auth emulator restart.
+        if (err.code === 'auth/invalid-refresh-token') {
+          try {
+            await signOut();
+            return;
+          } catch {
+            if (!cancelled) setGroupsError('Could not clear your expired sign-in. Open the app in a private window to sign in again.');
+            return;
+          }
+        }
+        setGroupsError(`Could not load your care teams: ${err.message}`);
       });
     return () => {
       cancelled = true;
@@ -314,7 +325,7 @@ function CareApp({ user }) {
     goBack();
   }
 
-  // The hearing aid question is answered once per care team, the first time a set is played.
+  // Keep the shared hearing accommodation preference current after it is saved.
   function hearingAidAnswered(groupId, hearingAid) {
     setGroups((list) => list.map((item) => (item.id === groupId ? { ...item, hearingAid } : item)));
   }
@@ -439,6 +450,7 @@ function CareApp({ user }) {
         menuButton={menuButton}
         onInvite={() => goTo(INVITE_SCREEN)}
         onLeft={left}
+        onHearingAid={(answer) => hearingAidAnswered(currentGroup.id, answer)}
       />
     );
   } else if (screen.name === 'invite') {
